@@ -1,0 +1,9 @@
+# Dist Folders
+dist/
+
+# Node Modules
+node_modules
+
+# Environment Variables
+.env
+.env*

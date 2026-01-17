@@ -1,0 +1,11 @@
+{
+  "name": "ecommerce_app",
+  "version": "1.0.0",
+  "description": "This application will serve the REST APIs for my ecommerce application",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "Ayush Jha",
+  "license": "ISC"
+}
