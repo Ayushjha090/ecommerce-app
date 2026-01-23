@@ -1,10 +1,10 @@
 require('dotenv').config();
 
 const config = {
-    // Server Configuration
-    port: process.env.PORT,
-    nodeEnv: process.env.NODE_ENV || 'development'
-}
+  // Server Configuration
+  port: process.env.PORT || 8000,
+  nodeEnv: process.env.NODE_ENV || "development",
+};
 
 const requiredEnvVars = []
 
