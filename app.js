@@ -1,21 +1,33 @@
 const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+
+// Config
 const config = require('./config');
+
+// Middlewares
+const {notFound, errorHandler, requestLogger} = require('./middleware')
+
 const app = express();
 const port = config.port;
+
+app.use(express.json());
+app.use(cors({
+  origin: config.allowedOrigins.split(','),
+  methods: config.allowedMethods.split(','),
+  allowedHeaders: config.allowedHeaders.split(','),
+  allowedCredentials: config.allowedCredentials,
+  allowedMaxAge: config.allowedMaxAge
+}));
+app.use(helmet());
+app.use(requestLogger);
 
 app.get('/', (req, res) => {
     res.json({message: 'Hello World!'});
 })
 
-app.use((req, res) => {
-  res.status(404).json({ error: true, message: `Route not found ${req.url}` });
-});
-
-app.use((error, req, res, next) => {
-  console.error(`Error found in the application: ${error.message}`);
-  console.error(`Error stack: ${error.stack}`);
-  res.status(500).json({ error: true, message: "Oops! something went wrong" });
-});
+app.use(notFound);
+app.use(errorHandler);
 
 app.listen(port, (error) => {
     if(error) {
