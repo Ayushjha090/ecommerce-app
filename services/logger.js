@@ -20,5 +20,8 @@ module.exports = {
     },
     error(message, meta) {
         log('ERROR', message, meta);
+    },
+    info(message, meta) {
+        log('INFO', message, meta);
     }
 }

@@ -4,12 +4,14 @@ const helmet = require('helmet');
 
 // Config
 const config = require('./config');
+const db = require("./config/db");
 
 // Middlewares
 const {notFound, errorHandler, requestLogger} = require('./middleware')
 
 const app = express();
 const port = config.port;
+db.connect();
 
 app.use(express.json());
 app.use(cors({
