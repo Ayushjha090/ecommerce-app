@@ -3,15 +3,16 @@ const cors = require('cors');
 const helmet = require('helmet');
 
 // Config
-const config = require('./config');
-const db = require("./config/db");
+const config = require("./config");
 
 // Middlewares
 const {notFound, errorHandler, requestLogger} = require('./middleware')
 
+// Routes
+const {categoriesRoute} = require('./routes');
+
 const app = express();
 const port = config.port;
-db.connect();
 
 app.use(express.json());
 app.use(cors({
@@ -28,6 +29,7 @@ app.get('/', (req, res) => {
     res.json({message: 'Hello World!'});
 })
 
+app.use("/categories", categoriesRoute);
 app.use(notFound);
 app.use(errorHandler);
 
