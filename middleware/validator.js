@@ -26,9 +26,9 @@ const validator = (schemas) => {
             if (error) {
                 error.details.forEach((detail) => {
                     errors.push({
-                        part,
-                        field: detail.context.key,
-                        message: detail.message.replace(/['"]/g, ''), // remove Joi quotes
+                      part,
+                      field: detail.context.key,
+                      message: detail.message.replaceAll(/['"]/g, ""), // remove Joi quotes
                     });
                 });
             } else {
