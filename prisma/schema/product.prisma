@@ -12,6 +12,7 @@ model Product {
   scartItems  CartItem[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
+  deletedAt  DateTime?
 }
 
 model ProductImage {

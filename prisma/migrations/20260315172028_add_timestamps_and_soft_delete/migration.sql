@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE `Category` ADD COLUMN `deletedAt` DATETIME(3) NULL,
+    ADD COLUMN `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3);
+
+-- AlterTable
+ALTER TABLE `Product` ADD COLUMN `deletedAt` DATETIME(3) NULL;
