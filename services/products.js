@@ -67,6 +67,17 @@ const create = async ({
     throw new ConflictError("product with same name already exists");
   }
 
+  const category = await prisma.category.findUnique({
+    where: {
+      id: categoryId,
+      deletedAt: null,
+    },
+  });
+
+  if (!category) {
+    throw new NotFoundError("category not found");
+  }
+
   return prisma.$transaction(async (tx) => {
     // 1. create product
     const newProduct = await tx.product.create({
