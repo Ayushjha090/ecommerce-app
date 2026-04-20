@@ -7,26 +7,41 @@ enum OrderStatus {
 }
 
 model Order {
-  id              Int         @id @default(autoincrement())
-  status          OrderStatus @default(PENDING)
-  totalAmount     Decimal     @db.Decimal(10, 2)
+  id          Int         @id @default(autoincrement())
+  userId      Int
+  status      OrderStatus @default(PENDING)
+  totalAmount Decimal     @db.Decimal(10, 2)
+
   // Shipping address snapshot
   shippingName    String
-  shippingAddress String
+  shippingPhone   String
+  shippingLine1   String
+  shippingLine2   String?
   shippingCity    String
-  shippingZip     String
+  shippingState   String
+  shippingPincode String
   shippingCountry String
-  items           OrderItem[]
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+
+  items OrderItem[]
+  user  User        @relation(fields: [userId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([userId])
 }
 
 model OrderItem {
-  id        Int     @id @default(autoincrement())
+  id        Int @id @default(autoincrement())
   orderId   Int
   productId Int
   quantity  Int
-  unitPrice Decimal @db.Decimal(10, 2) // price snapshot at purchase time
-  order     Order   @relation(fields: [orderId], references: [id])
-  product   Product @relation(fields: [productId], references: [id])
+
+  // Snapshots
+  productName String
+  unitPrice   Decimal @db.Decimal(10, 2) // price snapshot at purchase time
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
 }
