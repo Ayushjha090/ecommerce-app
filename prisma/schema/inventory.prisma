@@ -1,11 +1,13 @@
 model Inventory {
     id            Int             @id @default(autoincrement())
-    productId     Int             @unique // one-to-one with Product
+    productId     Int             @unique @map("product_id") // one-to-one with Product
     quantity      Int             @default(0)
-    lowStockAlert Int             @default(10) // warn when stock drops below this
+    lowStockAlert Int             @default(10) @map("low_stock_alert") // warn when stock drops below this
     product       Product         @relation(fields: [productId], references: [id])
     movements     StockMovement[]
-    updatedAt     DateTime        @updatedAt
+    updatedAt     DateTime        @updatedAt @map("updated_at")
+
+    @@map("inventories")
 }
 
 enum MovementType {
@@ -17,10 +19,12 @@ enum MovementType {
 
 model StockMovement {
     id          Int          @id @default(autoincrement())
-    inventoryId Int
+    inventoryId Int          @map("inventory_id")
     type        MovementType
     quantity    Int // positive = stock in, negative = stock out
     note        String? // e.g. "Order #123" or "Damaged goods"
     inventory   Inventory    @relation(fields: [inventoryId], references: [id])
-    createdAt   DateTime     @default(now())
+    createdAt   DateTime     @default(now()) @map("created_at")
+
+    @@map("stock_movements")
 }

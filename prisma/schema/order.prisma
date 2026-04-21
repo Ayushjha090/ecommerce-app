@@ -8,40 +8,43 @@ enum OrderStatus {
 
 model Order {
   id          Int         @id @default(autoincrement())
-  userId      Int
+  userId      Int         @map("user_id")
   status      OrderStatus @default(PENDING)
-  totalAmount Decimal     @db.Decimal(10, 2)
+  totalAmount Decimal     @map("total_amount") @db.Decimal(10, 2)
 
   // Shipping address snapshot
-  shippingName    String
-  shippingPhone   String
-  shippingLine1   String
-  shippingLine2   String?
-  shippingCity    String
-  shippingState   String
-  shippingPincode String
-  shippingCountry String
+  shippingName    String  @map("shipping_name")
+  shippingPhone   String  @map("shipping_phone")
+  shippingLine1   String  @map("shipping_line1")
+  shippingLine2   String? @map("shipping_line2")
+  shippingCity    String  @map("shipping_city")
+  shippingState   String  @map("shipping_state")
+  shippingPincode String  @map("shipping_pincode")
+  shippingCountry String  @map("shipping_country")
 
   items OrderItem[]
   user  User        @relation(fields: [userId], references: [id])
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   @@index([userId])
+  @@map("orders")
 }
 
 model OrderItem {
   id        Int @id @default(autoincrement())
-  orderId   Int
-  productId Int
+  orderId   Int @map("order_id")
+  productId Int @map("product_id")
   quantity  Int
 
   // Snapshots
-  productName String
-  unitPrice   Decimal @db.Decimal(10, 2) // price snapshot at purchase time
+  productName String  @map("product_name")
+  unitPrice   Decimal @map("unit_price") @db.Decimal(10, 2) // price snapshot at purchase time
 
   order   Order   @relation(fields: [orderId], references: [id])
   product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
 }

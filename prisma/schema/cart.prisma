@@ -1,16 +1,20 @@
 model Cart {
   id        Int        @id @default(autoincrement())
-  sessionId String     @unique // tie to guest session or user later
+  sessionId String     @unique @map("session_id")
   items     CartItem[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  @@map("carts")
 }
 
 model CartItem {
   id        Int     @id @default(autoincrement())
-  cartId    Int
-  productId Int
+  cartId    Int     @map("cart_id")
+  productId Int     @map("product_id")
   quantity  Int
   cart      Cart    @relation(fields: [cartId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
+
+  @@map("cart_items")
 }

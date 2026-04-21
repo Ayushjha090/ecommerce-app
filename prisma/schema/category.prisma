@@ -1,11 +1,13 @@
 model Category {
-  id        Int       @id @default(autoincrement())
+  id        Int        @id @default(autoincrement())
   name      String
-  parentId  Int?
-  parent    Category? @relation("SubCategories", fields: [parentId], references: [id])
+  parentId  Int?       @map("parent_id")
+  parent    Category?  @relation("SubCategories", fields: [parentId], references: [id])
   children  Category[] @relation("SubCategories")
   products  Product[]
-  createdAt DateTime  @default(now())
-  updatedAt  DateTime   @updatedAt @default(now())
-  deletedAt  DateTime?
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime?  @map("deleted_at")
+
+  @@map("categories")
 }

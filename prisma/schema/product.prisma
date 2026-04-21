@@ -3,22 +3,26 @@ model Product {
   name        String
   description String?        @db.Text
   price       Decimal        @db.Decimal(10, 2)
-  isActive    Boolean        @default(true)
-  categoryId  Int
+  isActive    Boolean        @default(true) @map("is_active")
+  categoryId  Int            @map("category_id")
   category    Category       @relation(fields: [categoryId], references: [id])
   images      ProductImage[]
   inventory   Inventory? // one-to-one
   orderItems  OrderItem[]
-  scartItems  CartItem[]
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  deletedAt  DateTime?
+  cartItems   CartItem[]
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  deletedAt   DateTime?      @map("deleted_at")
+
+  @@map("products")
 }
 
 model ProductImage {
   id        Int     @id @default(autoincrement())
   url       String
-  isPrimary Boolean @default(false)
-  productId Int
+  isPrimary Boolean @default(false) @map("is_primary")
+  productId Int     @map("product_id")
   product   Product @relation(fields: [productId], references: [id])
+
+  @@map("product_images")
 }
