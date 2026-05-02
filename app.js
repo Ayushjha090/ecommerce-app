@@ -9,7 +9,7 @@ const config = require("./config");
 const {notFound, errorHandler, requestLogger} = require('./middleware')
 
 // Routes
-const { categoriesRoute, productsRoute } = require("./routes");
+const { categoriesRoute, productsRoute, usersRoute } = require("./routes");
 
 const app = express();
 const port = config.port;
@@ -31,6 +31,7 @@ app.get('/', (req, res) => {
 
 app.use("/categories", categoriesRoute);
 app.use("/products", productsRoute);
+app.use("/users", usersRoute);
 app.use(notFound);
 app.use(errorHandler);
 

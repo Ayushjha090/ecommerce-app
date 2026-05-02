@@ -17,6 +17,13 @@ const config = {
   dbUser: process.env.DB_USER || "",
   dbPassword: process.env.DB_PASSWORD || "",
   dbName: process.env.DB_NAME || "",
+
+  // Password Hashing Configuration
+  passwordHashLength: parseInt(process.env.PASSWORD_HASH_LENGTH || 32),
+  passwordSaltLength: parseInt(process.env.PASSWORD_SALT_LENGTH || 16),
+  passwordMemoryCost: parseInt(process.env.PASSWORD_MEMORY_COST || 4096),
+  passwordParallelism: parseInt(process.env.PASSWORD_PARALLELISM || 1),
+  passwordTimeCost: parseInt(process.env.PASSWORD_TIME_COST || 2),
 };
 
 const requiredEnvVars = [
@@ -25,6 +32,8 @@ const requiredEnvVars = [
   "DB_USER",
   "DB_PASSWORD",
   "DB_NAME",
+  "PASSWORD_HASH_LENGTH",
+  "PASSWORD_SALT_LENGTH",
 ];
 
 if(config.nodeEnv === 'production') {

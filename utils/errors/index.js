@@ -1,5 +1,7 @@
 const {
   BadRequestError,
+  UnauthorizedError,
+  ForbiddenError,
   NotFoundError,
   UnprocessableEntityError,
   ConflictError,
@@ -8,6 +10,8 @@ const {
 
 module.exports = {
   BadRequestError,
+  UnauthorizedError,
+  ForbiddenError,
   NotFoundError,
   UnprocessableEntityError,
   ConflictError,
