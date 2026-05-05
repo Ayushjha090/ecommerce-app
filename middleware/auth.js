@@ -1,3 +1,5 @@
+const passport = require("passport");
+
 const prisma = require("../services/prisma");
 const { UnauthorizedError, ForbiddenError } = require("../utils/errors");
 const { sanitizeUser } = require("../services/users");
@@ -51,6 +53,8 @@ const authenticate = async (req, res, next) => {
   }
 };
 
+const userAuthenticate = passport.authenticate("jwt", { session: false });
+
 const authorizeRoles = (...allowedRoles) => (req, res, next) => {
   if (!req.user) {
     return next(new UnauthorizedError("authentication is required"));
@@ -65,5 +69,6 @@ const authorizeRoles = (...allowedRoles) => (req, res, next) => {
 
 module.exports = {
   authenticate,
+  userAuthenticate,
   authorizeRoles,
 };

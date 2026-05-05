@@ -11,3 +11,6 @@ prisma/generated/
 
 # AI Files
 .codex
+
+# Certs
+certs/

@@ -1,7 +1,7 @@
 const express = require("express");
 
 const { usersController } = require("../controllers");
-const { authenticate, authorizeRoles, validator } = require("../middleware");
+const { userAuthenticate, authenticate, authorizeRoles, validator } = require("../middleware");
 const { loginSchema, signupSchema } = require("../validators/users");
 
 const router = express.Router();
@@ -15,5 +15,6 @@ router.post(
   validator({ body: signupSchema }),
   usersController.createAdmin,
 );
+router.get("/me", userAuthenticate, usersController.me)
 
 module.exports = router;

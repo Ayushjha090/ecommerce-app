@@ -46,8 +46,22 @@ const login = async (req, res, next) => {
   }
 };
 
+const me = async (req, res, next) => {
+  try {
+    const user = await usersService.me(req.user);
+    return res.status(200).json({
+      error: false,
+      message: "user profile fetched successfully",
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   signupCustomer,
   createAdmin,
   login,
+  me,
 };

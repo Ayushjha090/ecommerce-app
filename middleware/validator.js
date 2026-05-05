@@ -18,7 +18,7 @@ const validator = (schemas) => {
         partsToValidate.forEach((part) => {
             if (!schemas[part]) return; // skip if no schema provided for this part
 
-            const { error, value } = schemas[part].validate(req[part], {
+            const { error, value } = schemas[part].validate(req[part] || {}, {
                 abortEarly: false,  // collect all errors, not just the first one
                 stripUnknown: true, // remove fields not defined in schema
             });

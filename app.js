@@ -1,9 +1,11 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const passport = require('passport');
 
 // Config
 const config = require("./config");
+const passportConfig = require('./config/passport')
 
 // Middlewares
 const {notFound, errorHandler, requestLogger} = require('./middleware')
@@ -24,6 +26,8 @@ app.use(cors({
 }));
 app.use(helmet());
 app.use(requestLogger);
+app.use(passport.initialize());
+passportConfig(passport);
 
 app.get('/', (req, res) => {
     res.json({message: 'Hello World!'});

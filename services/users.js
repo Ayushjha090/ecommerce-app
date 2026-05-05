@@ -1,3 +1,5 @@
+const jwt = require("jsonwebtoken");
+
 const prisma = require("./prisma");
 const {
   BadRequestError,
@@ -5,9 +7,7 @@ const {
   UnauthorizedError,
 } = require("../utils/errors");
 const { hashPassword, verifyPassword } = require("../utils/password");
-const { generateSessionToken } = require("../utils/sessionToken");
-
-const SESSION_TTL_DAYS = 7;
+const { generateSessionToken } = require("../utils/sessionToken")
 
 const sanitizeUser = (user) => ({
   id: user.id,
@@ -18,12 +18,6 @@ const sanitizeUser = (user) => ({
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
 });
-
-const getSessionExpiry = () => {
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + SESSION_TTL_DAYS);
-  return expiresAt;
-};
 
 const findUserByEmail = async (email) => prisma.user.findUnique({
   where: { email, deletedAt: null },
@@ -91,26 +85,47 @@ const login = async ({
     throw new UnauthorizedError("invalid email or password");
   }
 
-  const session = await prisma.session.create({
+  const {token, jti} = generateSessionToken(user);
+
+  const decodedToken = jwt.decode(token);
+  const tokenExpiryDate = new Date(decodedToken.exp * 1000);
+
+  await prisma.session.create({
     data: {
       userId: user.id,
-      token: generateSessionToken(),
+      token: jti,
       ipAddress,
       userAgent,
-      expiresAt: getSessionExpiry(),
+      expiresAt: tokenExpiryDate,
     },
   });
 
   return {
     user: sanitizeUser(user),
-    token: session.token,
-    expiresAt: session.expiresAt,
+    token,
+    expiresAt: tokenExpiryDate,
   };
 };
+
+const me = async (user) => {
+  if (!user) {
+    throw new UnauthorizedError("authentication failed");
+  }
+  const foundUser = await prisma.user.findUnique({
+    where: { id: user.id, deletedAt: null, isActive: true },
+  });
+
+  if(!foundUser) {
+    throw new UnauthorizedError("authentication failed")
+  }
+
+  return sanitizeUser(foundUser)
+}
 
 module.exports = {
   signupCustomer,
   createAdmin,
   login,
   sanitizeUser,
+  me,
 };

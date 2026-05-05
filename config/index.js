@@ -24,6 +24,10 @@ const config = {
   passwordMemoryCost: parseInt(process.env.PASSWORD_MEMORY_COST || 4096),
   passwordParallelism: parseInt(process.env.PASSWORD_PARALLELISM || 1),
   passwordTimeCost: parseInt(process.env.PASSWORD_TIME_COST || 2),
+
+  // Authentication
+  jwtAlgorithm: process.env.JWT_ALGORITHM || "",
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "1h",
 };
 
 const requiredEnvVars = [
@@ -34,6 +38,8 @@ const requiredEnvVars = [
   "DB_NAME",
   "PASSWORD_HASH_LENGTH",
   "PASSWORD_SALT_LENGTH",
+  "JWT_ALGORITHM",
+  
 ];
 
 if(config.nodeEnv === 'production') {
