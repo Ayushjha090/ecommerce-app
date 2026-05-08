@@ -1,3 +1,5 @@
+const jwt = require("jsonwebtoken");
+
 const { usersService } = require("../services");
 
 const signupCustomer = async (req, res, next) => {
@@ -7,20 +9,6 @@ const signupCustomer = async (req, res, next) => {
     return res.status(201).json({
       error: false,
       message: "customer account created successfully",
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-const createAdmin = async (req, res, next) => {
-  try {
-    const user = await usersService.createAdmin(req.body);
-
-    return res.status(201).json({
-      error: false,
-      message: "admin account created successfully",
       data: user,
     });
   } catch (error) {
@@ -38,7 +26,7 @@ const login = async (req, res, next) => {
 
     return res.status(200).json({
       error: false,
-      message: "login successful",
+      message: "session created successfully",
       data: loginResult,
     });
   } catch (error) {
@@ -51,7 +39,7 @@ const me = async (req, res, next) => {
     const user = await usersService.me(req.user);
     return res.status(200).json({
       error: false,
-      message: "user profile fetched successfully",
+      message: "profile fetched successfully",
       data: user,
     });
   } catch (error) {
@@ -59,9 +47,28 @@ const me = async (req, res, next) => {
   }
 }
 
+const logout = async (req, res, next) => {
+  try {
+    const tokenString = req.headers.authorization?.split(" ")[1];
+    const decodedToken = jwt.decode(tokenString);
+
+    if (decodedToken && decodedToken.jti) {
+      await usersService.logout(decodedToken.jti);
+    }
+
+    return res.status(200).json({
+      error: false,
+      message: "logout successful",
+    });
+
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   signupCustomer,
-  createAdmin,
   login,
   me,
+  logout
 };

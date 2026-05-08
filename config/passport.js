@@ -19,7 +19,7 @@ module.exports = (passport) => {
   passport.use(
     new JwtStrategy(options, async (req, jwt_payload, done) => {
       try {
-        const session = await prisma.session.findUnique({
+        const session = await prisma.session.findFirst({
           where: { token: jwt_payload.jti, deletedAt: null },
         });
         if (!session || session.expiresAt < new Date()) {

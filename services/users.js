@@ -73,14 +73,19 @@ const login = async ({
   password,
   ipAddress,
   userAgent,
+  allowedRoles,
 }) => {
   const user = await findUserByEmail(email);
+  const passwordMatches = user
+    ? await verifyPassword(password, user.password)
+    : false;
 
   if (
     !user ||
     user.deletedAt ||
     !user.isActive ||
-    !verifyPassword(password, user.password)
+    !passwordMatches ||
+    (allowedRoles && !allowedRoles.includes(user.role))
   ) {
     throw new UnauthorizedError("invalid email or password");
   }
@@ -107,6 +112,19 @@ const login = async ({
   };
 };
 
+const loginAdmin = ({
+  email,
+  password,
+  ipAddress,
+  userAgent,
+}) => login({
+  email,
+  password,
+  ipAddress,
+  userAgent,
+  allowedRoles: ["ADMIN", "SUPER_ADMIN"],
+});
+
 const me = async (user) => {
   if (!user) {
     throw new UnauthorizedError("authentication failed");
@@ -122,10 +140,23 @@ const me = async (user) => {
   return sanitizeUser(foundUser)
 }
 
+const logout = async (jti) => {
+  if(!jti) {
+    throw new UnauthorizedError("authentication failed");
+  }
+
+  await prisma.session.update({
+    where: {token: jti},
+    data: {deletedAt: new Date()}
+  });
+}
+ 
 module.exports = {
   signupCustomer,
   createAdmin,
   login,
+  loginAdmin,
   sanitizeUser,
   me,
+  logout,
 };
