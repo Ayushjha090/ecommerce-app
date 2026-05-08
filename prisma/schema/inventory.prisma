@@ -1,30 +1,30 @@
 model Inventory {
-    id            Int             @id @default(autoincrement())
-    productId     Int             @unique @map("product_id") // one-to-one with Product
-    quantity      Int             @default(0)
-    lowStockAlert Int             @default(10) @map("low_stock_alert") // warn when stock drops below this
-    product       Product         @relation(fields: [productId], references: [id])
-    movements     StockMovement[]
-    updatedAt     DateTime        @updatedAt @map("updated_at")
+  id            Int             @id @default(autoincrement())
+  productId     Int             @unique @map("product_id") // one-to-one with Product
+  quantity      Int             @default(0)
+  lowStockAlert Int             @default(10) @map("low_stock_alert") // warn when stock drops below this
+  product       Product         @relation(fields: [productId], references: [id])
+  movements     StockMovement[]
+  updatedAt     DateTime        @updatedAt @map("updated_at")
 
-    @@map("inventories")
+  @@map("inventories")
 }
 
 enum MovementType {
-    PURCHASE // stock added by admin (restocking)
-    SALE // stock reduced by customer order
-    RETURN // customer returned item
-    ADJUSTMENT // manual correction
+  PURCHASE // stock added by admin (restocking)
+  SALE // stock reduced by customer order
+  RETURN // customer returned item
+  ADJUSTMENT // manual correction
 }
 
 model StockMovement {
-    id          Int          @id @default(autoincrement())
-    inventoryId Int          @map("inventory_id")
-    type        MovementType
-    quantity    Int // positive = stock in, negative = stock out
-    note        String? // e.g. "Order #123" or "Damaged goods"
-    inventory   Inventory    @relation(fields: [inventoryId], references: [id])
-    createdAt   DateTime     @default(now()) @map("created_at")
+  id          Int          @id @default(autoincrement())
+  inventoryId Int          @map("inventory_id")
+  type        MovementType
+  quantity    Int // positive = stock in, negative = stock out
+  note        String? // e.g. "Order #123" or "Damaged goods"
+  inventory   Inventory    @relation(fields: [inventoryId], references: [id])
+  createdAt   DateTime     @default(now()) @map("created_at")
 
-    @@map("stock_movements")
+  @@map("stock_movements")
 }

@@ -9,7 +9,7 @@ const config = require("./config");
 const {notFound, errorHandler, requestLogger} = require('./middleware')
 
 // Routes
-const { categoriesRoute, productsRoute, usersRoute, adminsRoute } = require("./routes");
+const { categoriesRoute, productsRoute, usersRoute, adminsRoute, cartRoute } = require("./routes");
 
 const app = express();
 app.use(express.json());
@@ -31,6 +31,7 @@ app.use("/categories", categoriesRoute);
 app.use("/products", productsRoute);
 app.use("/admins", adminsRoute);
 app.use("/users", usersRoute);
+app.use("/cart", cartRoute);
 app.use(notFound);
 app.use(errorHandler);
 

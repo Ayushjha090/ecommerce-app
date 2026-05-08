@@ -1,6 +1,7 @@
 model Cart {
   id        Int        @id @default(autoincrement())
-  sessionId String     @unique @map("session_id")
+  userId    Int        @unique @map("user_id")
+  user      User       @relation(fields: [userId], references: [id])
   items     CartItem[]
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
