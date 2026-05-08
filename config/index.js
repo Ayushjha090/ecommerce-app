@@ -1,15 +1,28 @@
 require('dotenv').config();
 
+const parseBoolean = (value, defaultValue = false) => {
+  if (value === undefined) return defaultValue;
+  return value === true || value === "true";
+};
+
+const parseList = (value) => {
+  if (!value) return undefined;
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
 const config = {
   // Server Configuration
   port: process.env.PORT || 8000,
   nodeEnv: process.env.NODE_ENV || "development",
   // CORS Configuration
-  allowedOrigins: process.env.ALLOWED_ORIGINS || "",
-  allowedMethods: process.env.ALLOWED_METHODS || "",
-  allowedHeaders: process.env.ALLOWED_HEADERS || "",
-  allowedCredentials: process.env.ALLOWED_CREDENTIALS || false,
-  allowedMaxAge: process.env.ALLOWED_MAX_AGE || 3600,
+  allowedOrigins: parseList(process.env.ALLOWED_ORIGINS),
+  allowedMethods: parseList(process.env.ALLOWED_METHODS),
+  allowedHeaders: parseList(process.env.ALLOWED_HEADERS),
+  allowedCredentials: parseBoolean(process.env.ALLOWED_CREDENTIALS),
+  allowedMaxAge: Number.parseInt(process.env.ALLOWED_MAX_AGE || 3600),
 
   // Database Configuration
   dbHost: process.env.DB_HOST || "",

@@ -31,7 +31,7 @@ const updateProductSchema = Joi.object({
         .max(10)
         .optional(),
     quantity: Joi.number().integer().min(0).optional(),
-    lowStockAlert: Joi.number().integer().min(1).optional(10),
+    lowStockAlert: Joi.number().integer().min(1).optional(),
 }).min(1); // at least one field must be provided for update
 
 const productParamsSchema = Joi.object({

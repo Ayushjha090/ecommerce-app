@@ -12,7 +12,7 @@ const adminAuthenticate = [
 ];
 
 router.post(
-  "/register",
+  "/",
   adminAuthenticate,
   validator({ body: signupSchema }),
   adminsController.createAdmin,

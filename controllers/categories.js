@@ -1,12 +1,12 @@
 const { categoriesService } = require("../services");
-const { BadRequestError } = require("../utils/errors");
+const { HTTP_STATUS } = require("../utils/constants");
 
 const getAllCategories = async (req, res, next) => {
   try {
     const categories = await categoriesService.findAll();
 
     return res
-      .status(200)
+      .status(HTTP_STATUS.OK)
       .json({
         error: false,
         message: "Categories fetched successfully",
@@ -20,15 +20,9 @@ const getAllCategories = async (req, res, next) => {
 const getCategoryDetails = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!id) {
-      throw new BadRequestError("category id is required");
-    }
-    if (Number.isNaN(id)) {
-      throw new BadRequestError("invalid category id");
-    }
-    const category = await categoriesService.findById(Number.parseInt(id));
+    const category = await categoriesService.findById(id);
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       error: false,
       message: "Category fetched successfully",
       data: category,
@@ -43,7 +37,7 @@ const createCategory = async (req, res, next) => {
     const { name, parentId } = req.body;
     const newCategory = await categoriesService.create({ name, parentId });
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.CREATED).json({
       error: false,
       message: "Category created successfully",
       data: { ...newCategory },
@@ -57,19 +51,13 @@ const updateCategory = async (req, res, next) => {
   try {
     const { name, parentId } = req.body;
     const { id } = req.params;
-    if (!id) {
-      throw new BadRequestError("category id is required");
-    }
-    if (Number.isNaN(id)) {
-      throw new BadRequestError("invalid category id");
-    }
     const updatedCategory = await categoriesService.update({
-      id: Number.parseInt(id),
+      id,
       name,
       parentId,
     });
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       error: false,
       message: "Category updated successfully",
       data: { ...updatedCategory },
@@ -82,19 +70,9 @@ const updateCategory = async (req, res, next) => {
 const deleteCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!id) {
-      throw new BadRequestError("category id is required");
-    }
-    if (Number.isNaN(id)) {
-      throw new BadRequestError("invalid category id");
-    }
-    await categoriesService.deleteCategory({ id: Number.parseInt(id) });
+    await categoriesService.deleteCategory({ id });
 
-    return res.status(200).json({
-      error: false,
-      message: "Category deleted successfully",
-      data: {},
-    });
+    return res.status(HTTP_STATUS.NO_CONTENT).send();
   } catch (error) {
     next(error);
   }

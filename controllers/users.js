@@ -1,11 +1,11 @@
 const { usersService } = require("../services");
-const { UnauthorizedError } = require("../utils/errors");
+const { HTTP_STATUS } = require("../utils/constants");
 
 const signupCustomer = async (req, res, next) => {
   try {
     const user = await usersService.signupCustomer(req.body);
 
-    return res.status(201).json({
+    return res.status(HTTP_STATUS.CREATED).json({
       error: false,
       message: "customer account created successfully",
       data: user,
@@ -23,7 +23,7 @@ const login = async (req, res, next) => {
       userAgent: req.get("user-agent"),
     });
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       error: false,
       message: "session created successfully",
       data: loginResult,
@@ -35,11 +35,7 @@ const login = async (req, res, next) => {
 
 const me = async (req, res, next) => {
   try {
-    if(!req?.user) {
-      throw new UnauthorizedError("authentication failed");
-    }
-
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       error: false,
       message: "profile details fetched successfully",
       data: req.user,
@@ -53,10 +49,7 @@ const logout = async (req, res, next) => {
   try {
     await usersService.logout(req.session.token);
 
-    return res.status(200).json({
-      error: false,
-      message: "logout successful",
-    });
+    return res.status(HTTP_STATUS.NO_CONTENT).send();
 
   } catch (error) {
     next(error);

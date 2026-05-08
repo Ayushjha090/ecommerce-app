@@ -1,12 +1,14 @@
 const express = require('express');
 const router = express.Router();
 
-const { validator } = require("../middleware");
+const { authenticate, authorizeRoles, validator } = require("../middleware");
 const {categoriesController} = require('../controllers');
 const {
   createCategorySchema,
   categoryParamSchema,
 } = require("../validators/categories");
+
+const adminOnly = [authenticate, authorizeRoles("ADMIN", "SUPER_ADMIN")];
 
 router.get('/', categoriesController.getAllCategories);
 router.get(
@@ -16,16 +18,19 @@ router.get(
 );
 router.post(
   "/",
+  adminOnly,
   validator({ body: createCategorySchema }),
   categoriesController.createCategory,
 );
 router.put(
   "/:id",
+  adminOnly,
   validator({ params: categoryParamSchema, body: createCategorySchema }),
   categoriesController.updateCategory,
 );
 router.delete(
   "/:id",
+  adminOnly,
   validator({ params: categoryParamSchema }),
   categoriesController.deleteCategory,
 );

@@ -12,13 +12,11 @@ const {notFound, errorHandler, requestLogger} = require('./middleware')
 const { categoriesRoute, productsRoute, usersRoute, adminsRoute } = require("./routes");
 
 const app = express();
-const port = config.port;
-
 app.use(express.json());
 app.use(cors({
-  origin: config.allowedOrigins.split(','),
-  methods: config.allowedMethods.split(','),
-  allowedHeaders: config.allowedHeaders.split(','),
+  origin: config.allowedOrigins,
+  methods: config.allowedMethods,
+  allowedHeaders: config.allowedHeaders,
   allowedCredentials: config.allowedCredentials,
   allowedMaxAge: config.allowedMaxAge
 }));
@@ -36,10 +34,4 @@ app.use("/users", usersRoute);
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(port, (error) => {
-    if(error) {
-        console.error('❌ Error starting the server: ', error);
-    } else {
-        console.log(`Server is up and running on port ${port} 🚀`)
-    }
-})
+module.exports = app;

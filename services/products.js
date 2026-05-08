@@ -5,24 +5,71 @@ const {
   NotFoundError,
 } = require("../utils/errors");
 
-const findAll = async () => {
-  const products = await prisma.product.findMany({
-    where: {
-      deletedAt: null,
-      isActive: true,
-    },
-    include: {
-      images: {
-        where: { isPrimary: true },
-        take: 1,
-      },
-      category: {
-        select: { name: true },
-      },
-    },
-  });
+const productListInclude = {
+  images: {
+    where: { isPrimary: true },
+    take: 1,
+  },
+  category: {
+    select: { name: true },
+  },
+};
 
-  return [...products];
+const buildProductListWhere = ({
+  categoryId,
+  isActive = true,
+  minPrice,
+  maxPrice,
+}) => ({
+  deletedAt: null,
+  ...(isActive === undefined ? {} : { isActive }),
+  ...(categoryId === undefined ? {} : { categoryId }),
+  ...((minPrice !== undefined || maxPrice !== undefined)
+    ? {
+        price: {
+          ...(minPrice === undefined ? {} : { gte: minPrice }),
+          ...(maxPrice === undefined ? {} : { lte: maxPrice }),
+        },
+      }
+    : {}),
+});
+
+const findAll = async ({
+  categoryId,
+  isActive = true,
+  minPrice,
+  maxPrice,
+  page = 1,
+  limit = 10,
+} = {}) => {
+  const where = buildProductListWhere({
+    categoryId,
+    isActive,
+    minPrice,
+    maxPrice,
+  });
+  const skip = (page - 1) * limit;
+
+  const [products, total] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: "desc" },
+      include: productListInclude,
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  return {
+    data: products,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 };
 
 const findById = async ({ id }) => {

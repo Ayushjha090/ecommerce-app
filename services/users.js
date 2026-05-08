@@ -16,7 +16,7 @@ const findUserByEmail = async (email) => prisma.user.findUnique({
 
 const ensureEmailIsAvailable = async (email) => {
   const existingUser = await findUserByEmail(email);
-  if (existingUser && existingUser.deletedAt === null) {
+  if (existingUser) {
     throw new ConflictError("user with this email already exists");
   }
 };

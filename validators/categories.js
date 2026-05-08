@@ -6,7 +6,7 @@ const createCategorySchema = Joi.object({
 })
 
 const categoryParamSchema = Joi.object({
-    id: Joi.string().trim().required()
+    id: Joi.number().integer().positive().required()
 })
 
 module.exports = {

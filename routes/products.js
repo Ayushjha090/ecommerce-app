@@ -1,15 +1,18 @@
 const express = require('express');
 const router = express.Router();
 
-const { validator } = require("../middleware");
+const { authenticate, authorizeRoles, validator } = require("../middleware");
 const {productsController} = require('../controllers');
 const {
   createProductSchema,
   productParamsSchema,
+  productQuerySchema,
   updateProductSchema,
 } = require("../validators/products");
 
-router.get('/', productsController.getAllProducts);
+const adminOnly = [authenticate, authorizeRoles("ADMIN", "SUPER_ADMIN")];
+
+router.get('/', validator({ query: productQuerySchema }), productsController.getAllProducts);
 router.get(
   "/:id",
   validator({ params: productParamsSchema }),
@@ -17,16 +20,19 @@ router.get(
 );
 router.post(
   "/",
+  adminOnly,
   validator({ body: createProductSchema }),
   productsController.createProduct,
 );
-router.put(
+router.patch(
   "/:id",
+  adminOnly,
   validator({ params: productParamsSchema, body: updateProductSchema }),
   productsController.updateProduct,
 );
 router.delete(
   "/:id",
+  adminOnly,
   validator({ params: productParamsSchema }),
   productsController.deleteProduct,
 );

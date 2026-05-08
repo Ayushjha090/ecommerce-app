@@ -1,14 +1,15 @@
 const { productsService } = require("../services");
-const { BadRequestError } = require("../utils/errors");
+const { HTTP_STATUS } = require("../utils/constants");
 
 const getAllProducts = async (req, res, next) => {
   try {
-    const products = await productsService.findAll();
+    const result = await productsService.findAll(req.query);
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       error: false,
       message: "products fetched successfully",
-      data: products,
+      data: result.data,
+      meta: result.meta,
     });
   } catch (error) {
     next(error);
@@ -18,15 +19,9 @@ const getAllProducts = async (req, res, next) => {
 const getProductDetails = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!id) {
-      throw new BadRequestError("product id is required");
-    }
-    if (Number.isNaN(id)) {
-      throw new BadRequestError("invalid product id");
-    }
     const product = await productsService.findById({ id });
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       error: false,
       message: "product fetched successfully",
       data: product,
@@ -59,7 +54,7 @@ const createProduct = async (req, res, next) => {
       lowStockAlert,
     });
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.CREATED).json({
       error: false,
       message: "product created successfully",
       data: { ...newProduct },
@@ -72,12 +67,6 @@ const createProduct = async (req, res, next) => {
 const updateProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!id) {
-      throw new BadRequestError("product id is required");
-    }
-    if (Number.isNaN(id)) {
-      throw new BadRequestError("invalid product id");
-    }
     const {
       name,
       description,
@@ -100,7 +89,7 @@ const updateProduct = async (req, res, next) => {
       lowStockAlert,
     });
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       error: false,
       message: "product updated successfully",
       data: { ...updatedProduct },
@@ -113,20 +102,9 @@ const updateProduct = async (req, res, next) => {
 const deleteProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!id) {
-      throw new BadRequestError("product id is required");
-    }
-    if (Number.isNaN(id)) {
-      throw new BadRequestError("invalid product id");
-    }
-
     await productsService.deleteProduct({ id });
 
-    return res.status(200).json({
-      error: false,
-      message: "product deleted successfully",
-      data: {},
-    });
+    return res.status(HTTP_STATUS.NO_CONTENT).send();
   } catch (error) {
     next(error);
   }
