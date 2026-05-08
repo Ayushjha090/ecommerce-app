@@ -330,16 +330,46 @@ const updateProduct = async ({
 const deleteProduct = async ({ id }) => {
   if (!id) throw new BadRequestError("product id is required");
   if (Number.isNaN(id)) throw new BadRequestError("invalid product id");
-  const product = await prisma.product.findFirst({
-    where: { id, deletedAt: null },
-    select: { id: true },
-  });
-  if (!product) throw new NotFoundError("product not found");
-  await prisma.product.update({
-    where: { id },
-    data: {
-      deletedAt: new Date(),
-    },
+
+  await prisma.$transaction(async (tx) => {
+    const product = await tx.product.findFirst({
+      where: { id, deletedAt: null },
+      select: {
+        id: true,
+        inventory: {
+          select: {
+            id: true,
+            quantity: true,
+          },
+        },
+      },
+    });
+
+    if (!product) throw new NotFoundError("product not found");
+
+    if (product.inventory && product.inventory.quantity > 0) {
+      await tx.stockMovement.create({
+        data: {
+          inventoryId: product.inventory.id,
+          type: "ADJUSTMENT",
+          quantity: -product.inventory.quantity,
+          note: "Product deleted",
+        },
+      });
+
+      await tx.inventory.update({
+        where: { productId: id },
+        data: { quantity: 0 },
+      });
+    }
+
+    await tx.product.update({
+      where: { id },
+      data: {
+        isActive: false,
+        deletedAt: new Date(),
+      },
+    });
   });
 };
 
