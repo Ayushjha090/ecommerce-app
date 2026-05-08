@@ -1,6 +1,5 @@
-const jwt = require("jsonwebtoken");
-
 const { usersService } = require("../services");
+const { UnauthorizedError } = require("../utils/errors");
 
 const createAdmin = async (req, res, next) => {
   try {
@@ -36,12 +35,14 @@ const login = async (req, res, next) => {
 
 const me = async (req, res, next) => {
   try {
-    const user = await usersService.me(req.user);
-
+    if(!req?.user) {
+      throw new UnauthorizedError("authentication failed");
+    }
+    
     return res.status(200).json({
       error: false,
-      message: "profile fetched successfully",
-      data: user,
+      message: "profile details fetched successfully",
+      data: req.user,
     });
   } catch (error) {
     next(error);
@@ -50,12 +51,7 @@ const me = async (req, res, next) => {
 
 const logout = async (req, res, next) => {
   try {
-    const tokenString = req.headers.authorization?.split(" ")[1];
-    const decodedToken = jwt.decode(tokenString);
-
-    if (decodedToken && decodedToken.jti) {
-      await usersService.logout(decodedToken.jti);
-    }
+    await usersService.logout(req.session.token);
 
     return res.status(200).json({
       error: false,

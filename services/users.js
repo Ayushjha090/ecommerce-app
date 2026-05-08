@@ -8,24 +8,15 @@ const {
 } = require("../utils/errors");
 const { hashPassword, verifyPassword } = require("../utils/password");
 const { generateSessionToken } = require("../utils/sessionToken")
-
-const sanitizeUser = (user) => ({
-  id: user.id,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-  isActive: user.isActive,
-  createdAt: user.createdAt,
-  updatedAt: user.updatedAt,
-});
+const { sanitizeUser } = require("../utils/helper");
 
 const findUserByEmail = async (email) => prisma.user.findUnique({
-  where: { email, deletedAt: null },
+  where: { email },
 });
 
 const ensureEmailIsAvailable = async (email) => {
   const existingUser = await findUserByEmail(email);
-  if (existingUser) {
+  if (existingUser && existingUser.deletedAt === null) {
     throw new ConflictError("user with this email already exists");
   }
 };
@@ -125,21 +116,6 @@ const loginAdmin = ({
   allowedRoles: ["ADMIN", "SUPER_ADMIN"],
 });
 
-const me = async (user) => {
-  if (!user) {
-    throw new UnauthorizedError("authentication failed");
-  }
-  const foundUser = await prisma.user.findUnique({
-    where: { id: user.id, deletedAt: null, isActive: true },
-  });
-
-  if(!foundUser) {
-    throw new UnauthorizedError("authentication failed")
-  }
-
-  return sanitizeUser(foundUser)
-}
-
 const logout = async (jti) => {
   if(!jti) {
     throw new UnauthorizedError("authentication failed");
@@ -157,6 +133,5 @@ module.exports = {
   login,
   loginAdmin,
   sanitizeUser,
-  me,
   logout,
 };
