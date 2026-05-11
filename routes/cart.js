@@ -7,9 +7,9 @@ const { addItemSchema, updateItemSchema, cartItemParamSchema } = require('../val
 router.use(authenticate);
 
 router.get('/', cartController.getCart);
-router.post('/items', validator(addItemSchema), cartController.addItem);
-router.put('/items/:itemId', validator(cartItemParamSchema, 'params'), validator(updateItemSchema), cartController.updateItem);
-router.delete('/items/:itemId', validator(cartItemParamSchema, 'params'), cartController.removeItem);
+router.post('/items', validator({ body: addItemSchema }), cartController.addItem);
+router.put('/items/:itemId', validator({ params: cartItemParamSchema, body: updateItemSchema }), cartController.updateItem);
+router.delete('/items/:itemId', validator({ params: cartItemParamSchema }), cartController.removeItem);
 router.delete('/', cartController.clearCart);
 
 module.exports = router;
