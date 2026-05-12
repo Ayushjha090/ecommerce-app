@@ -4,6 +4,7 @@ const usersRoute = require("./users");
 const adminsRoute = require("./admins");
 const cartRoute = require("./cart");
 const addressesRoute = require("./addresses");
+const ordersRoute = require("./orders");
 
 module.exports = {
   categoriesRoute,
@@ -12,4 +13,5 @@ module.exports = {
   adminsRoute,
   cartRoute,
   addressesRoute,
+  ordersRoute,
 };
