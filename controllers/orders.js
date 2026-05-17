@@ -70,8 +70,52 @@ const getUserOrderById = async (req, res, next) => {
   }
 };
 
+const cancelOrder = async (req, res, next) => {
+  try {
+    const { id: userId } = req.user;
+    assertRequired(userId, "userId");
+    assertPositiveInteger(userId, "userId");
+
+    const { orderId } = req.params;
+    assertRequired(orderId, "orderId");
+    assertPositiveInteger(orderId, "orderId");
+
+    const order = await ordersService.cancelOrder(userId, parseInt(orderId));
+
+    return res.status(HTTP_STATUS.OK).json({
+      error: false,
+      message: "order cancelled successfully",
+      data: order,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateOrderStatus = async (req, res, next) => {
+  try {
+    const { orderId } = req.params;
+    assertRequired(orderId, "orderId");
+    assertPositiveInteger(orderId, "orderId");
+
+    const { status } = req.body;
+
+    const order = await ordersService.updateOrderStatus(parseInt(orderId), status);
+
+    return res.status(HTTP_STATUS.OK).json({
+      error: false,
+      message: "order status updated successfully",
+      data: order,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createOrder,
   getUserOrders,
   getUserOrderById,
+  cancelOrder,
+  updateOrderStatus,
 };

@@ -45,57 +45,64 @@ const createOrder = async (userId, data) => {
   assertPositiveInteger(addressId, "addressId");
 
   return prisma.$transaction(async (tx) => {
-    // 1. Fetch address
-    const address = await tx.address.findUnique({
-      where: { id: addressId },
-    });
-    if (!address || address.userId !== userId || address.deletedAt) {
-      throw new NotFoundError("address not found");
-    }
-
-    // 2. Fetch cart with items, products and inventory
-    const cart = await tx.cart.findUnique({
-      where: { userId },
-      include: {
-        items: {
-          include: {
-            product: {
-              include: { inventory: true },
+    // 1 & 2. Fetch address and cart simultaneously
+    const [address, cart] = await Promise.all([
+      tx.address.findUnique({ where: { id: addressId } }),
+      tx.cart.findUnique({
+        where: { userId },
+        include: {
+          items: {
+            include: {
+              product: { include: { inventory: true } },
             },
           },
         },
-      },
-    });
+      })
+    ]);
+
+    if (!address || address.userId !== userId || address.deletedAt) {
+      throw new NotFoundError("address not found");
+    }
 
     if (!cart || !cart.items || cart.items.length === 0) {
       throw new BadRequestError("cart is empty");
     }
 
-    // 3. Validation and total calculation
-    let totalAmount = 0;
-    const orderItemsData = [];
+    // 3. Validation and total calculation in parallel
+    const validatedItems = await Promise.all(
+      cart.items.map(async (item) => {
+        const { product, quantity } = item;
 
-    for (const item of cart.items) {
-      const { product, quantity } = item;
+        if (!product.isActive || product.deletedAt) {
+          throw new BadRequestError(`product ${product.name} is unavailable`);
+        }
 
-      if (!product.isActive || product.deletedAt) {
-        throw new BadRequestError(`product ${product.name} is unavailable`);
-      }
+        if (!product.inventory || product.inventory.quantity < quantity) {
+          throw new BadRequestError(
+            `Only ${product.inventory?.quantity || 0} items available for ${product.name}`
+          );
+        }
 
-      if (!product.inventory || product.inventory.quantity < quantity) {
-        throw new BadRequestError(`Only ${product.inventory?.quantity || 0} items available for ${product.name}`);
-      }
+        return {
+          productId: product.id,
+          inventoryId: product.inventory.id,
+          quantity,
+          productName: product.name,
+          unitPrice: Number(product.price),
+        };
+      })
+    );
 
-      const unitPrice = Number(product.price);
-      totalAmount += unitPrice * quantity;
+    const totalAmount = validatedItems.reduce(
+      (sum, item) => sum + item.unitPrice * item.quantity, 0
+    );
 
-      orderItemsData.push({
-        productId: product.id,
-        quantity,
-        productName: product.name,
-        unitPrice: unitPrice,
-      });
-    }
+    const orderItemsData = validatedItems.map(({ productId, quantity, productName, unitPrice }) => ({
+      productId,
+      quantity,
+      productName,
+      unitPrice,
+    }));
 
     // 4. Create Order and OrderItems
     const order = await tx.order.create({
@@ -118,37 +125,33 @@ const createOrder = async (userId, data) => {
       include: { items: true },
     });
 
-    // 5. Decrement Inventory and Create Stock Movements
-    for (const item of cart.items) {
-      const { product, quantity } = item;
+    // 5. Decrement Inventory and Create Stock Movements in parallel
+    await Promise.all(
+      validatedItems.map(async (item) => {
+        const updatedInventory = await tx.inventory.updateMany({
+          where: { 
+            productId: item.productId,
+            quantity: { gte: item.quantity }
+          },
+          data: {
+            quantity: { decrement: item.quantity }
+          }
+        });
 
-      const updatedInventory = await tx.inventory.updateMany({
-        where: { 
-          productId: product.id,
-          quantity: { gte: quantity } // Ensure stock doesn't go below 0
-        },
-        data: {
-          quantity: { decrement: quantity }
+        if (updatedInventory.count === 0) {
+          throw new BadRequestError(`Insufficient stock for ${item.productName}`);
         }
-      });
-
-      if (updatedInventory.count === 0) {
-        throw new BadRequestError(`Insufficient stock for ${product.name} during checkout`);
-      }
-      
-      const inventory = await tx.inventory.findUnique({
-        where: { productId: product.id }
-      });
-
-      await tx.stockMovement.create({
-        data: {
-          inventoryId: inventory.id,
-          type: "SALE",
-          quantity: -quantity, // Negative for stock out
-          note: `Order #${order.id}`,
-        },
-      });
-    }
+        
+        await tx.stockMovement.create({
+          data: {
+            inventoryId: item.inventoryId,
+            type: "SALE",
+            quantity: -item.quantity,
+            note: `Order #${order.id}`,
+          },
+        });
+      })
+    );
 
     // 6. Clear Cart
     await tx.cartItem.deleteMany({
@@ -209,8 +212,96 @@ const getUserOrderById = async (userId, orderId) => {
   return formatOrder(order);
 };
 
+const cancelOrder = async (userId, orderId) => {
+  assertRequired(userId, "userId");
+  assertPositiveInteger(userId, "userId");
+  assertRequired(orderId, "orderId");
+  assertPositiveInteger(orderId, "orderId");
+
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findFirst({
+      where: { id: orderId, userId, deletedAt: null },
+      include: { items: true }
+    });
+
+    if (!order) throw new NotFoundError("order not found");
+
+    if (order.status !== "PENDING") {
+      throw new BadRequestError("only pending orders can be cancelled");
+    }
+
+    // restore stock for each item in parallel
+    await Promise.all(
+      order.items.map(async (item) => {
+        const inventory = await tx.inventory.findUnique({
+          where: { productId: item.productId }
+        });
+
+        await tx.inventory.update({
+          where: { productId: item.productId },
+          data: { quantity: { increment: item.quantity } }
+        });
+
+        await tx.stockMovement.create({
+          data: {
+            inventoryId: inventory.id,
+            type: "RETURN",
+            quantity: item.quantity,
+            note: `Order #${orderId} cancelled`,
+          }
+        });
+      })
+    );
+
+    const updatedOrder = await tx.order.update({
+      where: { id: orderId },
+      data: { status: "CANCELLED" },
+      include: { items: true }
+    });
+
+    return formatOrder(updatedOrder);
+  });
+};
+
+const updateOrderStatus = async (orderId, status) => {
+  assertRequired(orderId, "orderId");
+  assertPositiveInteger(orderId, "orderId");
+  assertRequired(status, "status");
+
+  const validTransitions = {
+    PENDING: ["CONFIRMED", "CANCELLED"],
+    CONFIRMED: ["SHIPPED", "CANCELLED"],
+    SHIPPED: ["DELIVERED"],
+    DELIVERED: [],
+    CANCELLED: [],
+  };
+
+  const order = await prisma.order.findFirst({
+    where: { id: orderId, deletedAt: null }
+  });
+
+  if (!order) throw new NotFoundError("order not found");
+
+  const allowed = validTransitions[order.status];
+  if (!allowed.includes(status)) {
+    throw new BadRequestError(
+      `Cannot transition order from ${order.status} to ${status}`
+    );
+  }
+
+  const updatedOrder = await prisma.order.update({
+    where: { id: orderId },
+    data: { status },
+    include: { items: true }
+  });
+
+  return formatOrder(updatedOrder);
+};
+
 module.exports = {
   createOrder,
   getUserOrders,
   getUserOrderById,
+  cancelOrder,
+  updateOrderStatus,
 };

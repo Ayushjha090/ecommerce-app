@@ -13,8 +13,13 @@ const orderQuerySchema = Joi.object({
   limit: Joi.number().integer().min(1).max(100).default(10)
 });
 
+const updateOrderStatusSchema = Joi.object({
+  status: Joi.string().valid('CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED').required()
+});
+
 module.exports = {
   createOrderSchema,
   orderParamSchema,
-  orderQuerySchema
+  orderQuerySchema,
+  updateOrderStatusSchema
 };
