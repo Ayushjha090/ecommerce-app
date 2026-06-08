@@ -76,6 +76,41 @@ const assertNonEmptyObject = (value, fieldName) => {
   }
 };
 
+const toNumber = (value) => {
+  if (value === undefined) return undefined;
+
+  if (typeof value !== "string") {
+    throw new TypeError("Expected a string");
+  }
+
+  const trimmed = value.trim();
+
+  if (trimmed === "") {
+    return undefined;
+  }
+
+  const num = Number(trimmed);
+
+  if (!Number.isFinite(num)) {
+    throw new TypeError("Expected a valid number");
+  }
+
+  return num;
+};
+
+const toBoolean = (value) => {
+  if (value === undefined) return undefined;
+
+  if (typeof value !== "string") {
+    throw new TypeError("Expected a string");
+  }
+
+  if (value.toLowerCase() === "true") return true;
+  if (value.toLowerCase() === "false") return false;
+
+  throw new TypeError("Expected 'true' or 'false'");
+};
+
 module.exports = {
   sanitizeUser,
   assertRequired,
@@ -86,4 +121,6 @@ module.exports = {
   assertArray,
   assertObject,
   assertNonEmptyObject,
+  toNumber,
+  toBoolean,
 };

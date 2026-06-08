@@ -1,9 +1,19 @@
 const { productsService } = require("../services");
 const { HTTP_STATUS } = require("../utils/constants");
+const { toBoolean, toNumber } = require("../utils/helper");
 
 const getAllProducts = async (req, res, next) => {
   try {
-    const result = await productsService.findAll(req.query);
+    const { categoryId, isActive, minPrice, maxPrice, page, limit } = req.query;
+
+    const result = await productsService.findAll({
+      categoryId,
+      isActive: toBoolean(isActive),
+      minPrice: toNumber(minPrice),
+      maxPrice: toNumber(maxPrice),
+      page: toNumber(page) === undefined ? 1 : toNumber(page),
+      limit: toNumber(limit) === undefined ? 10 : toNumber(limit),
+    });
 
     return res.status(HTTP_STATUS.OK).json({
       error: false,
