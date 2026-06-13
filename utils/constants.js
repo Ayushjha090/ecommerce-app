@@ -11,6 +11,14 @@ const HTTP_STATUS = Object.freeze({
   INTERNAL_SERVER_ERROR: 500,
 });
 
+const ALLOWED_IMAGE_CONTENT_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
 module.exports = {
   HTTP_STATUS,
+  ALLOWED_IMAGE_CONTENT_TYPES,
 };

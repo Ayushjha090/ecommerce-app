@@ -5,12 +5,19 @@ const { authenticate, authorizeRoles, validator } = require("../middleware");
 const {categoriesController} = require('../controllers');
 const {
   createCategorySchema,
+  categoryImageUploadSchema,
   categoryParamSchema,
 } = require("../validators/categories");
 
 const adminOnly = [authenticate, authorizeRoles("ADMIN", "SUPER_ADMIN")];
 
 router.get('/', categoriesController.getAllCategories);
+router.post(
+  "/image-upload-url",
+  adminOnly,
+  validator({ body: categoryImageUploadSchema }),
+  categoriesController.createCategoryImageUploadUrl,
+);
 router.get(
   "/:id",
   validator({ params: categoryParamSchema }),

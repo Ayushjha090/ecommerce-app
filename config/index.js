@@ -41,6 +41,18 @@ const config = {
   // Authentication
   jwtAlgorithm: process.env.JWT_ALGORITHM || "",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "1h",
+
+  // S3 Storage
+  s3Region: process.env.S3_REGION || "us-east-1",
+  s3Endpoint: process.env.S3_ENDPOINT || "",
+  s3BucketName: process.env.S3_BUCKET_NAME || "",
+  s3PublicBaseUrl: process.env.S3_PUBLIC_BASE_URL || "",
+  s3ForcePathStyle: parseBoolean(process.env.S3_FORCE_PATH_STYLE),
+  s3UploadUrlExpiresIn: Number.parseInt(
+    process.env.S3_UPLOAD_URL_EXPIRES_IN || 300,
+  ),
+  s3AccessKey: process.env.S3_ACCESS_KEY_ID || "",
+  s3SecretKey: process.env.S3_SECRET_ACCESS_KEY || "",
 };
 
 const requiredEnvVars = [
@@ -52,7 +64,10 @@ const requiredEnvVars = [
   "PASSWORD_HASH_LENGTH",
   "PASSWORD_SALT_LENGTH",
   "JWT_ALGORITHM",
-  
+  "S3_REGION",
+  "S3_BUCKET_NAME",
+  "S3_ACCESS_KEY_ID",
+  "S3_SECRET_ACCESS_KEY",
 ];
 
 if(config.nodeEnv === 'production') {

@@ -32,10 +32,33 @@ const getCategoryDetails = async (req, res, next) => {
   }
 };
 
+const createCategoryImageUploadUrl = async (req, res, next) => {
+  try {
+    const { fileName, contentType } = req.body;
+    const uploadData = await categoriesService.createImageUploadUrl({
+      fileName,
+      contentType,
+    });
+
+    return res.status(HTTP_STATUS.OK).json({
+      error: false,
+      message: "Category image upload URL created successfully",
+      data: uploadData,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createCategory = async (req, res, next) => {
   try {
-    const { name, parentId } = req.body;
-    const newCategory = await categoriesService.create({ name, parentId });
+    const { name, parentId, description, imageKey } = req.body;
+    const newCategory = await categoriesService.create({
+      name,
+      parentId,
+      description,
+      imageKey,
+    });
 
     return res.status(HTTP_STATUS.CREATED).json({
       error: false,
@@ -49,12 +72,14 @@ const createCategory = async (req, res, next) => {
 
 const updateCategory = async (req, res, next) => {
   try {
-    const { name, parentId } = req.body;
+    const { name, parentId, description, imageKey } = req.body;
     const { id } = req.params;
     const updatedCategory = await categoriesService.update({
       id,
       name,
       parentId,
+      description,
+      imageKey,
     });
 
     return res.status(HTTP_STATUS.OK).json({
@@ -81,6 +106,7 @@ const deleteCategory = async (req, res, next) => {
 module.exports = {
   getAllCategories,
   getCategoryDetails,
+  createCategoryImageUploadUrl,
   createCategory,
   updateCategory,
   deleteCategory,
