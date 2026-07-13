@@ -7,11 +7,17 @@ const {
   createCategorySchema,
   categoryImageUploadSchema,
   categoryParamSchema,
+  categoryListQuerySchema,
 } = require("../validators/categories");
 
 const adminOnly = [authenticate, authorizeRoles("ADMIN", "SUPER_ADMIN")];
 
-router.get('/', categoriesController.getAllCategories);
+router.get(
+  '/',
+  validator({ query: categoryListQuerySchema }),
+  categoriesController.getAllCategories,
+);
+router.get('/stats', categoriesController.getCategoryStats);
 router.post(
   "/image-upload-url",
   adminOnly,

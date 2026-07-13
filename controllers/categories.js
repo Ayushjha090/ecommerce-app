@@ -3,15 +3,31 @@ const { HTTP_STATUS } = require("../utils/constants");
 
 const getAllCategories = async (req, res, next) => {
   try {
-    const categories = await categoriesService.findAll();
+    const { page, limit } = req.query;
+    const result = await categoriesService.findAll({ page, limit });
 
     return res
       .status(HTTP_STATUS.OK)
       .json({
         error: false,
         message: "Categories fetched successfully",
-        data: categories,
+        data: result.data,
+        meta: result.meta,
       });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getCategoryStats = async (req, res, next) => {
+  try {
+    const stats = await categoriesService.getStats();
+
+    return res.status(HTTP_STATUS.OK).json({
+      error: false,
+      message: "Category stats fetched successfully",
+      data: stats,
+    });
   } catch (error) {
     next(error);
   }
@@ -105,6 +121,7 @@ const deleteCategory = async (req, res, next) => {
 
 module.exports = {
   getAllCategories,
+  getCategoryStats,
   getCategoryDetails,
   createCategoryImageUploadUrl,
   createCategory,

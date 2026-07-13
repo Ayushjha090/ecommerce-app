@@ -14,10 +14,16 @@ const {
 } = require("../utils/s3");
 const { ALLOWED_IMAGE_CONTENT_TYPES } = require("../utils/constants");
 
-const withCategoryImageUrl = (category) => ({
-  ...category,
-  imageUrl: getPublicObjectUrl(category.imageKey),
-});
+const withCategoryImageUrl = (category) => {
+  const { parent, _count, ...categoryData } = category;
+
+  return {
+    ...categoryData,
+    imageUrl: getPublicObjectUrl(category.imageKey),
+    parentCategory: parent ?? null,
+    totalProducts: _count?.products ?? 0,
+  };
+};
 
 const buildCategoryImageKey = (fileName) => {
   const extension = path.extname(fileName).toLowerCase();
@@ -57,14 +63,88 @@ const ensureCategoryImageExists = async (imageKey) => {
   }
 };
 
-const findAll = async () => {
-  const categories = await prisma.category.findMany({
-    where: {
-      deletedAt: null,
-    },
-  });
+const findAll = async ({ page = 1, limit = 10 } = {}) => {
+  const where = {
+    deletedAt: null,
+  };
+  const skip = (page - 1) * limit;
 
-  return categories.map(withCategoryImageUrl);
+  const [categories, total] = await prisma.$transaction([
+    prisma.category.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: "desc" },
+      include: {
+        parent: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        _count: {
+          select: {
+            products: {
+              where: {
+                deletedAt: null,
+              },
+            },
+          },
+        },
+      },
+    }),
+    prisma.category.count({ where }),
+  ]);
+
+  return {
+    data: categories.map(withCategoryImageUrl),
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+const getStats = async () => {
+  const activeCategoryWhere = {
+    deletedAt: null,
+  };
+
+  const [total, totalRootCategories, childCategories, emptyCategories] =
+    await prisma.$transaction([
+      prisma.category.count({ where: activeCategoryWhere }),
+      prisma.category.count({
+        where: {
+          ...activeCategoryWhere,
+          parentId: null,
+        },
+      }),
+      prisma.category.count({
+        where: {
+          ...activeCategoryWhere,
+          parentId: { not: null },
+        },
+      }),
+      prisma.category.count({
+        where: {
+          ...activeCategoryWhere,
+          products: {
+            none: {
+              deletedAt: null,
+            },
+          },
+        },
+      }),
+    ]);
+
+  return {
+    total,
+    totalRootCategories,
+    childCategories,
+    emptyCategories,
+  };
 };
 
 const findById = async (id) => {
@@ -169,6 +249,7 @@ const deleteCategory = async ({ id }) => {
 
 module.exports = {
   findAll,
+  getStats,
   findById,
   createImageUploadUrl,
   create,

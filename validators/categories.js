@@ -16,8 +16,14 @@ const categoryParamSchema = Joi.object({
     id: Joi.number().integer().positive().required()
 })
 
+const categoryListQuerySchema = Joi.object({
+    page: Joi.number().integer().positive().default(1),
+    limit: Joi.number().integer().positive().max(100).default(10),
+})
+
 module.exports = {
     createCategorySchema,
     categoryImageUploadSchema,
-    categoryParamSchema
+    categoryParamSchema,
+    categoryListQuerySchema
 }
