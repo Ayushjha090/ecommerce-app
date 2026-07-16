@@ -10,7 +10,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API runs on `http://localhost:8000`. The database starts automatically, Prisma generates the client, and migrations run with `prisma migrate deploy`.
+The API runs on `http://localhost:8080`. The database starts automatically, Prisma generates the client, and migrations run with `prisma migrate deploy`.
 
 ## Production-style Run
 
@@ -48,4 +48,3 @@ DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD outside git}
 ```
 
 Then provide real values from an uncommitted env file, CI/CD secrets, or your deployment platform.
-
