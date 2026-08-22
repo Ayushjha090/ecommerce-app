@@ -3,8 +3,8 @@ const { HTTP_STATUS } = require("../utils/constants");
 
 const getAllCategories = async (req, res, next) => {
   try {
-    const { page, limit } = req.query;
-    const result = await categoriesService.findAll({ page, limit });
+    const { page, limit, status } = req.query;
+    const result = await categoriesService.findAll({ page, limit, status });
 
     return res
       .status(HTTP_STATUS.OK)
@@ -48,32 +48,15 @@ const getCategoryDetails = async (req, res, next) => {
   }
 };
 
-const createCategoryImageUploadUrl = async (req, res, next) => {
-  try {
-    const { fileName, contentType } = req.body;
-    const uploadData = await categoriesService.createImageUploadUrl({
-      fileName,
-      contentType,
-    });
-
-    return res.status(HTTP_STATUS.OK).json({
-      error: false,
-      message: "Category image upload URL created successfully",
-      data: uploadData,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
 const createCategory = async (req, res, next) => {
   try {
-    const { name, parentId, description, imageKey } = req.body;
+    const { name, parentId, description, imageUrl, status } = req.body;
     const newCategory = await categoriesService.create({
       name,
       parentId,
       description,
-      imageKey,
+      imageUrl,
+      status,
     });
 
     return res.status(HTTP_STATUS.CREATED).json({
@@ -88,14 +71,15 @@ const createCategory = async (req, res, next) => {
 
 const updateCategory = async (req, res, next) => {
   try {
-    const { name, parentId, description, imageKey } = req.body;
+    const { name, parentId, description, imageUrl, status } = req.body;
     const { id } = req.params;
     const updatedCategory = await categoriesService.update({
       id,
       name,
       parentId,
       description,
-      imageKey,
+      imageUrl,
+      status,
     });
 
     return res.status(HTTP_STATUS.OK).json({
@@ -123,7 +107,6 @@ module.exports = {
   getAllCategories,
   getCategoryStats,
   getCategoryDetails,
-  createCategoryImageUploadUrl,
   createCategory,
   updateCategory,
   deleteCategory,

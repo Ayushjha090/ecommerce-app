@@ -1,71 +1,91 @@
-const path = require("path");
-const { randomUUID } = require("crypto");
 const prisma = require("./prisma");
 const {
   ConflictError,
   BadRequestError,
   NotFoundError,
 } = require("../utils/errors");
-const config = require("../config");
-const {
-  createPresignedPutObjectUrl,
-  getPublicObjectUrl,
-  objectExists,
-} = require("../utils/s3");
-const { ALLOWED_IMAGE_CONTENT_TYPES } = require("../utils/constants");
 
-const withCategoryImageUrl = (category) => {
+const ACTIVE_STATUS = "ACTIVE";
+const DEFAULT_STATUS = "DRAFT";
+
+const normalizeNullableString = (value) => {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+
+  const normalizedValue = String(value).trim();
+  return normalizedValue || null;
+};
+
+const withCategoryResponse = (category) => {
   const { parent, _count, ...categoryData } = category;
 
   return {
     ...categoryData,
-    imageUrl: getPublicObjectUrl(category.imageKey),
+    imageUrl: category.imageUrl ?? null,
     parentCategory: parent ?? null,
     totalProducts: _count?.products ?? 0,
   };
 };
 
-const buildCategoryImageKey = (fileName) => {
-  const extension = path.extname(fileName).toLowerCase();
-  return `categories/${randomUUID()}${extension}`;
-};
+const ensureParentCategoryCanBeUsed = async (parentId, currentCategoryId) => {
+  if (!parentId) return;
 
-const createImageUploadUrl = async ({ fileName, contentType }) => {
-  if (!fileName) {
-    throw new BadRequestError("file name is required");
-  }
-  if (!ALLOWED_IMAGE_CONTENT_TYPES.has(contentType)) {
-    throw new BadRequestError("unsupported image content type");
+  const parsedParentId = Number.parseInt(parentId);
+  if (currentCategoryId && parsedParentId === Number.parseInt(currentCategoryId)) {
+    throw new BadRequestError("category cannot be its own parent");
   }
 
-  const imageKey = buildCategoryImageKey(fileName);
-  const expiresIn = config.s3UploadUrlExpiresIn;
-  const uploadUrl = await createPresignedPutObjectUrl({
-    key: imageKey,
-    contentType,
-    expiresIn,
+  const parentCategory = await prisma.category.findFirst({
+    where: {
+      id: parsedParentId,
+      deletedAt: null,
+    },
+    select: {
+      id: true,
+      status: true,
+    },
   });
 
-  return {
-    uploadUrl,
-    imageKey,
-    imageUrl: getPublicObjectUrl(imageKey),
-    expiresIn,
-  };
-};
+  if (!parentCategory) {
+    throw new NotFoundError("parent category not found");
+  }
 
-const ensureCategoryImageExists = async (imageKey) => {
-  if (!imageKey) return;
-
-  const exists = await objectExists({ key: imageKey });
-  if (!exists) {
-    throw new BadRequestError("category image not found");
+  if (parentCategory.status !== ACTIVE_STATUS) {
+    throw new BadRequestError("parent category must be active");
   }
 };
 
-const findAll = async ({ page = 1, limit = 10 } = {}) => {
+const ensureCategoryCanMoveAwayFromActive = async (categoryId) => {
+  const [activeProductsCount, activeChildrenCount] = await prisma.$transaction([
+    prisma.product.count({
+      where: {
+        categoryId,
+        deletedAt: null,
+        isActive: true,
+      },
+    }),
+    prisma.category.count({
+      where: {
+        parentId: categoryId,
+        deletedAt: null,
+        status: ACTIVE_STATUS,
+      },
+    }),
+  ]);
+
+  if (activeProductsCount > 0) {
+    throw new BadRequestError("category has active products and cannot be deactivated");
+  }
+
+  if (activeChildrenCount > 0) {
+    throw new BadRequestError("category has active child categories and cannot be deactivated");
+  }
+};
+
+const findAll = async ({ page = 1, limit = 10, status } = {}) => {
   const where = {
     deletedAt: null,
+    ...(status ? { status } : {}),
   };
   const skip = (page - 1) * limit;
 
@@ -80,6 +100,7 @@ const findAll = async ({ page = 1, limit = 10 } = {}) => {
           select: {
             id: true,
             name: true,
+            status: true,
           },
         },
         _count: {
@@ -97,7 +118,7 @@ const findAll = async ({ page = 1, limit = 10 } = {}) => {
   ]);
 
   return {
-    data: categories.map(withCategoryImageUrl),
+    data: categories.map(withCategoryResponse),
     meta: {
       page,
       limit,
@@ -112,7 +133,7 @@ const getStats = async () => {
     deletedAt: null,
   };
 
-  const [total, totalRootCategories, childCategories, emptyCategories] =
+  const [total, totalRootCategories, childCategories, emptyCategories, activeCategories, inactiveCategories, draftCategories] =
     await prisma.$transaction([
       prisma.category.count({ where: activeCategoryWhere }),
       prisma.category.count({
@@ -137,6 +158,24 @@ const getStats = async () => {
           },
         },
       }),
+      prisma.category.count({
+        where: {
+          ...activeCategoryWhere,
+          status: "ACTIVE",
+        },
+      }),
+      prisma.category.count({
+        where: {
+          ...activeCategoryWhere,
+          status: "INACTIVE",
+        },
+      }),
+      prisma.category.count({
+        where: {
+          ...activeCategoryWhere,
+          status: "DRAFT",
+        },
+      }),
     ]);
 
   return {
@@ -144,6 +183,9 @@ const getStats = async () => {
     totalRootCategories,
     childCategories,
     emptyCategories,
+    activeCategories,
+    inactiveCategories,
+    draftCategories,
   };
 };
 
@@ -156,15 +198,33 @@ const findById = async (id) => {
       id: Number.parseInt(id),
       deletedAt: null,
     },
+    include: {
+      parent: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+        },
+      },
+      _count: {
+        select: {
+          products: {
+            where: {
+              deletedAt: null,
+            },
+          },
+        },
+      },
+    },
   });
   if (!category) {
     throw new NotFoundError("category not found");
   }
 
-  return withCategoryImageUrl(category);
+  return withCategoryResponse(category);
 };
 
-const create = async ({ name, parentId, description, imageKey }) => {
+const create = async ({ name, parentId, description, imageUrl, status }) => {
   if (!name) {
     throw new BadRequestError("category name is required");
   }
@@ -177,21 +237,22 @@ const create = async ({ name, parentId, description, imageKey }) => {
   if (existingCategory !== null) {
     throw new ConflictError(`category ${name} already exists`);
   }
-  await ensureCategoryImageExists(imageKey);
+  await ensureParentCategoryCanBeUsed(parentId);
 
   const newCategory = await prisma.category.create({
     data: {
       name: name,
       parentId: parentId ?? null,
       description: description || null,
-      imageKey: imageKey || null,
+      imageUrl: normalizeNullableString(imageUrl) ?? null,
+      status: status || DEFAULT_STATUS,
     },
   });
 
-  return withCategoryImageUrl(newCategory);
+  return withCategoryResponse(newCategory);
 };
 
-const update = async ({ id, name, parentId, description, imageKey }) => {
+const update = async ({ id, name, parentId, description, imageUrl, status }) => {
   if (!id) {
     throw new BadRequestError("category id is required");
   }
@@ -207,7 +268,15 @@ const update = async ({ id, name, parentId, description, imageKey }) => {
   if (!category) {
     throw new NotFoundError("category not found");
   }
-  await ensureCategoryImageExists(imageKey);
+  await ensureParentCategoryCanBeUsed(parentId, id);
+
+  if (category.status === ACTIVE_STATUS && status && status !== ACTIVE_STATUS) {
+    await ensureCategoryCanMoveAwayFromActive(category.id);
+  }
+
+  if (status === ACTIVE_STATUS && parentId) {
+    await ensureParentCategoryCanBeUsed(parentId, id);
+  }
 
   const updatedCategory = await prisma.category.update({
     where: {
@@ -217,11 +286,12 @@ const update = async ({ id, name, parentId, description, imageKey }) => {
       name: name,
       parentId: parentId ?? null,
       description: description || null,
-      imageKey: imageKey || null,
+      imageUrl: normalizeNullableString(imageUrl) ?? null,
+      status: status || category.status,
     },
   });
 
-  return withCategoryImageUrl(updatedCategory);
+  return withCategoryResponse(updatedCategory);
 };
 
 const deleteCategory = async ({ id }) => {
@@ -251,7 +321,6 @@ module.exports = {
   findAll,
   getStats,
   findById,
-  createImageUploadUrl,
   create,
   update,
   deleteCategory,

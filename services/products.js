@@ -5,6 +5,8 @@ const {
   NotFoundError,
 } = require("../utils/errors");
 
+const ACTIVE_CATEGORY_STATUS = "ACTIVE";
+
 const productListInclude = {
   images: {
     where: { isPrimary: true },
@@ -13,6 +15,27 @@ const productListInclude = {
   category: {
     select: { name: true },
   },
+};
+
+const ensureCategoryCanBeAssignedToProduct = async (client, categoryId) => {
+  const category = await client.category.findFirst({
+    where: {
+      id: categoryId,
+      deletedAt: null,
+    },
+    select: {
+      id: true,
+      status: true,
+    },
+  });
+
+  if (!category) {
+    throw new NotFoundError("category not found");
+  }
+
+  if (category.status !== ACTIVE_CATEGORY_STATUS) {
+    throw new BadRequestError("product category must be active");
+  }
 };
 
 const buildProductListWhere = ({
@@ -114,16 +137,7 @@ const create = async ({
     throw new ConflictError("product with same name already exists");
   }
 
-  const category = await prisma.category.findUnique({
-    where: {
-      id: categoryId,
-      deletedAt: null,
-    },
-  });
-
-  if (!category) {
-    throw new NotFoundError("category not found");
-  }
+  await ensureCategoryCanBeAssignedToProduct(prisma, categoryId);
 
   return prisma.$transaction(async (tx) => {
     // 1. create product
@@ -298,6 +312,9 @@ const updateProduct = async ({
   return prisma.$transaction(async (tx) => {
     await ensureProductExists(tx, id);
     await assertProductNameUnique(tx, { id, name });
+    if (categoryId !== undefined) {
+      await ensureCategoryCanBeAssignedToProduct(tx, categoryId);
+    }
 
     await tx.product.update({
       where: { id },
